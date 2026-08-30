@@ -1,0 +1,30 @@
+controlplane-ai/
+├── README.md                        # architecture, run instructions, mapping to problem brief
+├── requirements.txt
+├── .env.example                     # template for GROK_API_KEY / LLM_BASE_URL / LLM_MODEL
+├── app/
+│   ├── __init__.py
+│   ├── main.py                      # FastAPI app — /check, /generate_and_check, /audit, /feedback, /metrics
+│   │                                 #   also serves dashboard/index.html at the root URL "/"
+│   ├── policy.py                    # loads per-use-case policy (weights, bands, latency budget, geography)
+│   ├── scoring.py                   # fuses P, C, R into Trust Score using active policy weights
+│   ├── decision.py                  # band routing (log/auto-edit/escalate/block) + hard override rule
+│   ├── audit.py                     # SQLite-backed audit trail (every check + every human override)
+│   ├── feedback.py                  # captures human overrides, tracks drift signal for retraining
+│   ├── llm_judge.py                 # AI-as-judge: live Grok (or OpenAI-compatible) scoring, optional
+│   ├── detectors/
+│   │   ├── __init__.py
+│   │   ├── performance.py           # self-consistency + retrieval grounding -> P score (heuristic or judge)
+│   │   ├── cost.py                  # token/latency ratio vs. baseline -> C score
+│   │   └── responsibility.py        # PII regex (always) + bias/safety (heuristic or judge) -> R score
+│   └── config/
+│       └── policies.yaml            # 3 use-case policies: different weights/bands/latency/geography
+├── dashboard/
+│   └── index.html                   # THE APP — "New Check" (generate+score live), "Dashboard", "Metrics" tabs
+│                                     #   served automatically at http://127.0.0.1:8000/ by main.py
+├── simulate.py                      # fires 18 simulated interactions across all 3 use cases end-to-end
+├── test_new_case.py                 # interactive terminal tester — score ANY new prompt/response
+├── tests/
+│   └── test_scoring.py              # unit tests for fusion math + band routing + hard override
+└── data/
+    └── sample_interactions.json     # the 18 simulated cases (labeled with expected outcome for QA)

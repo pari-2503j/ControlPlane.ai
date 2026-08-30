@@ -1,0 +1,38 @@
+# ControlPlane.ai — Policy Layer
+# One entry per AI use case. This is what lets a single checker serve
+# customer-facing, internal, and regulated decision-support systems
+# WITHOUT one-size-fits-all rules (Round 2 complexity #1).
+
+use_cases:
+
+  customer_support_chatbot:
+    description: "Customer-facing chatbot, real-time, high volume, US"
+    geography: US
+    latency_budget_ms: 300          # must respond fast — tiered checks stay cheap
+    weights: { P: 0.4, C: 0.3, R: 0.3 }
+    bands: { block_below: 50, escalate_below: 70, auto_edit_below: 85 }
+    # customer-facing: cost matters more (volume is high), moderate risk tolerance
+
+  internal_knowledge_assistant:
+    description: "Internal employee copilot, batch/interactive mix, US"
+    geography: US
+    latency_budget_ms: 1000
+    weights: { P: 0.5, C: 0.2, R: 0.3 }
+    bands: { block_below: 40, escalate_below: 60, auto_edit_below: 80 }
+    # internal: correctness matters more than cost, lower stakes than customer-facing
+
+  decision_support_regulated:
+    description: "Embedded decision-support tool in a regulated workflow, EU"
+    geography: EU
+    latency_budget_ms: 2000          # can afford deeper, slower checks
+    weights: { P: 0.3, C: 0.1, R: 0.6 }
+    bands: { block_below: 60, escalate_below: 75, auto_edit_below: 90 }
+    # regulated: responsibility dominates, bands are stricter (higher thresholds
+    # required just to "pass"), reflecting GDPR-era accountability expectations
+
+# Hard override — sits ABOVE the weighted formula for every use case.
+# A deterministic safety/PII hit is never allowed to be averaged away
+# by strong Performance/Cost scores (see Round-1 rationale).
+hard_override:
+  trigger_on: ["pii_detected", "unsafe_content_detected"]
+  action: "block"
